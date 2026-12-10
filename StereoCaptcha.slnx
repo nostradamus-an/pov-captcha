@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StereoCaptcha.Cli/StereoCaptcha.Cli.csproj" />
+    <Project Path="src/StereoCaptcha.Core/StereoCaptcha.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StereoCaptcha.Core.Tests/StereoCaptcha.Core.Tests.csproj" />
+  </Folder>
+</Solution>

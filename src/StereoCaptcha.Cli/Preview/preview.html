@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StereoCaptcha preview</title>
+<style>
+  :root {
+    --bg: #2b2b2b; --panel: #353535; --text: #e8e8e8; --muted: #a0a0a0; --accent: #8ab4f8; --line: #4a4a4a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center; padding: 32px 16px;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  .hint { color: var(--muted); max-width: 640px; text-align: center; margin: 0 0 24px; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .markers { position: relative; height: 14px; }
+  .markers span { position: absolute; top: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--text); transform: translateX(-50%); }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; margin-top: 20px; }
+  button, select {
+    font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--accent); }
+  label { color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  input[type=range] { width: 140px; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 16px; text-align: center; }
+  .answer { margin-top: 20px; display: none; flex-direction: column; align-items: center; gap: 8px; }
+  .answer.shown { display: flex; }
+  .answer strong { font-size: 28px; letter-spacing: 0.2em; font-family: ui-monospace, Consolas, monospace; }
+  .answer img { image-rendering: pixelated; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+  <h1>StereoCaptcha</h1>
+  <p class="hint">
+    Дивись «крізь» екран, ніби на щось далеко за ним. Дві точки над картинкою мають
+    розійтися на три: тоді середня точка — правильний фокус, і з'являться 4 символи.
+  </p>
+
+  <div class="stage">
+    <div class="markers" id="markers"><span></span><span></span></div>
+    <canvas id="c" aria-label="Анімована стереограма з прихованими символами"></canvas>
+  </div>
+
+  <div class="controls">
+    <button id="play" type="button">Пауза</button>
+    <label>fps <input id="fps" type="range" min="1" max="60"> <span id="fpsValue"></span></label>
+    <label>Масштаб
+      <select id="scale">
+        <option value="auto">авто</option>
+        <option value="1">×1</option>
+        <option value="2">×2</option>
+        <option value="3">×3</option>
+      </select>
+    </label>
+    <button id="reveal" type="button">Показати відповідь</button>
+  </div>
+
+  <div class="meta" id="meta"></div>
+
+  <div class="answer" id="answer">
+    <strong id="answerText"></strong>
+    <img id="depth" alt="Карта глибини">
+  </div>
+
+<script>
+const cfg = /*__CONFIG__*/null;
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const playBtn = document.getElementById('play');
+const fpsInput = document.getElementById('fps');
+const fpsValue = document.getElementById('fpsValue');
+const scaleSel = document.getElementById('scale');
+const markers = document.getElementById('markers');
+
+let fps = cfg.fps, frame = 0, playing = cfg.frameCount > 1, last = null, acc = 0, k = 1;
+const sprite = new Image();
+
+// The pattern period must reach the screen unchanged, so the canvas is drawn in device
+// pixels at an integer zoom k with smoothing off. A fractional zoom would resample the dots.
+function layout() {
+  const dpr = window.devicePixelRatio || 1;
+  k = scaleSel.value === 'auto' ? Math.max(1, Math.round(dpr)) : Number(scaleSel.value);
+  canvas.width = cfg.width * k;
+  canvas.height = cfg.height * k;
+  const cssW = cfg.width * k / dpr, cssH = cfg.height * k / dpr;
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  // Convergence aid: two dots one far-plane period apart, centred over the image.
+  const gap = cfg.period * k / dpr;
+  markers.style.width = cssW + 'px';
+  const [a, b] = markers.children;
+  a.style.left = (cssW / 2 - gap / 2) + 'px';
+  b.style.left = (cssW / 2 + gap / 2) + 'px';
+  draw();
+}
+
+function draw() {
+  if (!sprite.complete) return;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sprite, 0, frame * cfg.height, cfg.width, cfg.height, 0, 0, cfg.width * k, cfg.height * k);
+}
+
+// requestAnimationFrame plus a time accumulator holds the exact fps whatever the display rate.
+function tick(t) {
+  if (last === null) last = t;
+  const dt = t - last;
+  last = t;
+  if (playing && cfg.frameCount > 1) {
+    acc += dt;
+    const step = 1000 / fps;
+    if (acc >= step) {
+      const n = Math.floor(acc / step);
+      acc -= n * step;
+      frame = (frame + n) % cfg.frameCount;
+      draw();
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function setPlaying(value) {
+  playing = value && cfg.frameCount > 1;
+  playBtn.textContent = playing ? 'Пауза' : 'Грати';
+  acc = 0;
+}
+
+playBtn.addEventListener('click', () => setPlaying(!playing));
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+});
+fpsInput.value = fps;
+fpsValue.textContent = fps;
+fpsInput.addEventListener('input', () => { fps = Number(fpsInput.value); fpsValue.textContent = fps; });
+scaleSel.addEventListener('change', layout);
+window.addEventListener('resize', layout);
+
+document.getElementById('reveal').addEventListener('click', () => {
+  document.getElementById('answerText').textContent = cfg.answer;
+  const depth = document.getElementById('depth');
+  depth.src = cfg.depth;
+  depth.style.width = (cfg.width * k / (window.devicePixelRatio || 1)) + 'px';
+  document.getElementById('answer').classList.add('shown');
+});
+
+document.getElementById('meta').textContent =
+  `mode=${cfg.mode} · frames=${cfg.frameCount} · ${cfg.width}×${cfg.height} · period≈${cfg.period}px · seed=${cfg.seed} · ${cfg.generationMs} мс`;
+
+if (cfg.frameCount < 2) { playBtn.disabled = true; playBtn.textContent = 'Один кадр'; }
+sprite.onload = layout;
+sprite.src = cfg.sprite;
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
