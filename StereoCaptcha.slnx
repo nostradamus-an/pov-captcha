@@ -2,8 +2,10 @@
   <Folder Name="/src/">
     <Project Path="src/StereoCaptcha.Cli/StereoCaptcha.Cli.csproj" />
     <Project Path="src/StereoCaptcha.Core/StereoCaptcha.Core.csproj" />
+    <Project Path="src/StereoCaptcha.Solver/StereoCaptcha.Solver.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/StereoCaptcha.Core.Tests/StereoCaptcha.Core.Tests.csproj" />
+    <Project Path="tests/StereoCaptcha.Solver.Tests/StereoCaptcha.Solver.Tests.csproj" />
   </Folder>
 </Solution>

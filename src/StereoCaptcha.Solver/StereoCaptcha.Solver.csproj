@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>StereoCaptcha.Solver</RootNamespace>
+    <Description>Reference attacker for StereoCaptcha: depth decoder, frame fusion and a font-aware OCR. Measures how resistant each mode really is.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StereoCaptcha.Core\StereoCaptcha.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="StereoCaptcha.Solver.Tests" />
+  </ItemGroup>
+
+</Project>

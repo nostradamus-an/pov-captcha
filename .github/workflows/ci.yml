@@ -25,3 +25,7 @@ jobs:
       - run: dotnet test --no-build -c Release
       - name: Smoke-test the CLI
         run: dotnet run --project src/StereoCaptcha.Cli -c Release --no-build -- generate --seed 42 --out ./out --no-open
+      - name: Smoke-test the attacker
+        run: |
+          dotnet run --project src/StereoCaptcha.Cli -c Release --no-build -- solve --in ./out
+          dotnet run --project src/StereoCaptcha.Cli -c Release --no-build -- bench --mode static -n 20
